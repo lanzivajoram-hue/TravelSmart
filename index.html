@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#087f5b">
+<meta name="description" content="TravelSmart - Smart routes, travel costs and nearby places">
+
+<title>TravelSmart</title>
+
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background: #f2f7f5;
+  color: #17231f;
+}
+
+header {
+  background: linear-gradient(135deg, #087f5b, #056447);
+  color: white;
+  padding: 17px 15px;
+  box-shadow: 0 3px 15px rgba(0,0,0,.15);
+}
+
+.header {
+  max-width: 1100px;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: rgba(255,255,255,.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 25px;
+}
+
+header p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  opacity: .9;
+}
+
+main {
+  max-width: 1100px;
+  margin: auto;
+  padding: 15px;
+}
+
+.card {
+  background: white;
+  border-radius: 19px;
+  padding: 15px;
+  margin-bottom: 15px;
+  border: 1px solid #dce8e3;
+  box-shadow: 0 4px 18px rgba(0,0,0,.06);
+}
+
+h2 {
+  margin: 0 0 14px;
+  font-size: 18px;
+}
+
+label {
+  display: block;
+  font-size: 12px;
+  font-weight: bold;
+  color: #6d7d78;
+  margin: 10px 0 6px;
+}
+
+input,
+select {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #dce7e3;
+  border-radius: 12px;
+  font-size: 15px;
+  outline: none;
+  background: white;
+}
+
+input:focus,
+select:focus {
+  border-color: #087f5b;
+  box-shadow: 0 0 0 3px rgba(8,127,91,.08);
+}
+
+button {
+  border: none;
+  border-radius: 12px;
+  padding: 13px;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  background: #087f5b;
+  color: white;
+  min-height: 46px;
+  transition: .15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:hover {
+  filter: brightness(.96);
+}
+
+button:active {
+  transform: scale(.97);
+}
+
+button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+button.secondary {
+  background: #e7f5ef;
+  color: #087f5b;
+}
+
+.search-row {
+  display: grid;
+  grid-template-columns: 1fr 125px;
+  gap: 9px;
+}
+
+.mode-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.mode-button {
+  background: #edf4f1;
+  color: #1c2925;
+}
+
+.mode-button.active {
+  background: #087f5b;
+  color: white;
+  box-shadow: 0 3px 10px rgba(8,127,91,.25);
+}
+
+.action-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin-top: 10px;
+}
+
+.status {
+  margin-top: 10px;
+  padding: 11px;
+  background: #f1f7f4;
+  border-radius: 11px;
+  font-size: 13px;
+}
+
+.status.success {
+  color: #087f5b;
+  background: #eaf8f2;
+}
+
+.status.error {
+  color: #b42318;
+  background: #fff1ef;
+}
+
+/* MAP */
+
+#map {
+  width: 100%;
+  height: 430px;
+  border-radius: 16px;
+  background: #dceee8;
+  border: 1px solid #d8e5e0;
+  z-index: 1;
+}
+
+.map-status {
+  padding: 9px;
+  margin-top: 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  background: #f4f8f6;
+}
+
+/* RESULTS */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.stat {
+  background: #f3f8f6;
+  border-radius: 13px;
+  padding: 11px;
+}
+
+.stat-title {
+  display: block;
+  color: #71817c;
+  font-size: 11px;
+}
+
+.stat-value {
+  display: block;
+  margin-top: 5px;
+  font-size: 17px;
+  font-weight: bold;
+}
+
+/* CALCULATOR */
+
+.calculator-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 9px;
+}
+
+.warning {
+  margin-top: 10px;
+  background: #fff8dc;
+  border: 1px solid #eddd9c;
+  border-radius: 12px;
+  padding: 11px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* FUEL */
+
+.fuel-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+
+.fuel-result {
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: 13px;
+  background: #f1f8f5;
+}
+
+.big-value {
+  margin-top: 5px;
+  color: #087f5b;
+  font-size: 20px;
+  font-weight: bold;
+}
+
+/* NEARBY */
+
+.nearby-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.nearby-button {
+  background: #e7f5ef;
+  color: #087f5b;
+}
+
+.nearby-button.active {
+  background: #087f5b;
+  color: white;
+}
+
+.place {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid #e0e9e5;
+}
+
+.place-info {
+  min-width: 0;
+}
+
+.place-name {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.place-address {
+  color: #71817c;
+  font-size: 11px;
+  margin-top: 3px;
+}
+
+.place-distance {
+  color: #087f5b;
+  font-size: 11px;
+  margin-top: 3px;
+}
+
+.place-view {
+  padding: 8px 11px;
+  min-height: auto;
+  flex-shrink: 0;
+}
+
+.empty {
+  color: #71817c;
+  font-size: 13px;
+}
+
+.loading {
+  text-align: center;
+  padding: 18px;
+  color: #087f5b;
+}
+
+footer {
+  text-align: center;
+  padding: 10px 10px 30px;
+  color: #71817c;
+  font-size: 11px;
+}
+
+/* MOBILE */
+
+@media(max-width:700px) {
+
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .fuel-grid,
+  .calculator-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media(max-width:500px) {
+
+  .search-row {
+    grid-template-columns: 1fr;
+  }
+
+  .mode-buttons {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .mode-button {
+    padding: 11px 5px;
+    font-size: 12px;
+  }
+
+  .action-buttons {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .nearby-buttons {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  #map {
+    height: 390px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="header">
+    <div class="logo">🌍</div>
+
+    <div>
+      <h1>TravelSmart</h1>
+      <p>Smart routes • Travel costs • Nearby places</p>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- JOURNEY PLANNER -->
+
+<section class="card">
+
+<h2>🧭 Plan Your Journey</h2>
+
+<label>Starting point</label>
+
+<div class="search-row">
+
+<input
+  id="origin"
+  type="text"
+  placeholder="Enter starting point"
+/>
+
+<button
+  id="locationButton"
+  type="button"
+  class="secondary"
+>
+📍 My Location
+</button>
+
+</div>
+
+<label>Destination</label>
+
+<input
+  id="destination"
+  type="text"
+  placeholder="Enter destination"
+/>
+
+<div class="mode-buttons">
+
+<button
+  id="drivingButton"
+  type="button"
+  class="mode-button active"
+>
+🚗 Driving
+</button>
+
+<button
+  id="cyclingButton"
+  type="button"
+  class="mode-button"
+>
+🚲 Cycling
+</button>
+
+<button
+  id="walkingButton"
+  type="button"
+  class="mode-button"
+>
+🚶 Walking
+</button>
+
+</div>
+
+<div class="action-buttons">
+
+<button
+  id="routeButton"
+  type="button"
+>
+🗺️ Find Route
+</button>
+
+<button
+  id="swapButton"
+  type="button"
+  class="secondary"
+>
+⇅ Swap Locations
+</button>
+
+</div>
+
+<div id="status" class="status">
+Ready. Enter your starting point and destination.
+</div>
+
+</section>
+
+
+<!-- MAP -->
+
+<section class="card">
+
+<div id="map"></div>
+
+<div id="mapStatus" class="map-status">
+Map is loading...
+</div>
+
+<div class="stats">
+
+<div class="stat">
+<span class="stat-title">Distance</span>
+<span id="distance" class="stat-value">—</span>
+</div>
+
+<div class="stat">
+<span class="stat-title">Travel Time</span>
+<span id="travelTime" class="stat-value">—</span>
+</div>
+
+<div class="stat">
+<span class="stat-title">Average Speed</span>
+<span id="averageSpeed" class="stat-value">—</span>
+</div>
+
+<div class="stat">
+<span class="stat-title">Estimated Cost</span>
+<span id="estimatedCost" class="stat-value">—</span>
+</div>
+
+</div>
+
+</section>
+
+
+<!-- ARRIVE ON TIME -->
+
+<section class="card">
+
+<h2>⏱️ Arrive-on-Time Calculator</h2>
+
+<div class="calculator-grid">
+
+<div>
+
+<label>Desired travel time</label>
+
+<input
+  id="desiredMinutes"
+  type="number"
+  min="1"
+  placeholder="Minutes"
+/>
+
+</div>
+
+<div>
+
+<label>Required average speed</label>
+
+<input
+  id="requiredSpeed"
+  type="text"
+  readonly
+  placeholder="Calculate route first"
+/>
+
+</div>
+
+<div>
+
+<label>&nbsp;</label>
+
+<button
+  id="calculateSpeedButton"
+  type="button"
+  style="width:100%;"
+>
+Calculate Speed
+</button>
+
+</div>
+
+</div>
+
+<div class="warning">
+The calculated speed is a mathematical average needed
+to cover the route in the selected time. It is not a
+recommendation to exceed speed limits. Always follow
+road signs, traffic conditions and local laws.
+</div>
+
+</section>
+
+
+<!-- FUEL -->
+
+<section class="card">
+
+<h2>⛽ Fuel & Travel Cost</h2>
+
+<div class="fuel-grid">
+
+<div>
+
+<label>Fuel type</label>
+
+<select id="fuelType">
+
+<option value="petrol">Petrol</option>
+<option value="diesel">Diesel</option>
+
+</select>
+
+</div>
+
+<div>
+
+<label>Consumption (km/L)</label>
+
+<input
+  id="consumption"
+  type="number"
+  min="0.1"
+  step="0.1"
+  value="12"
+/>
+
+</div>
+
+<div>
+
+<label>Fuel price (KSh/L)</label>
+
+<input
+  id="fuelPrice"
+  type="number"
+  min="0"
+  step="0.01"
+  value="197"
+/>
+
+</div>
+
+</div>
+
+<div class="fuel-result">
+
+<div>Estimated fuel required</div>
+
+<div id="fuelLitres" class="big-value">
+—
+</div>
+
+</div>
+
+<div class="fuel-result">
+
+<div>Estimated fuel cost</div>
+
+<div id="fuelCost" class="big-value">
+—
+</div>
+
+</div>
+
+<div class="warning">
+Enter the current fuel price in your area. Fuel prices
+can vary by location and date.
+</div>
+
+</section>
+
+
+<!-- NEARBY PLACES -->
+
+<section class="card">
+
+<h2>📍 Nearby Places</h2>
+
+<div class="nearby-buttons">
+
+<button
+  id="fuelStationButton"
+  type="button"
+  class="nearby-button"
+>
+⛽ Fuel Stations
+</button>
+
+<button
+  id="hotelButton"
+  type="button"
+  class="nearby-button"
+>
+🏨 Hotels
+</button>
+
+<button
+  id="restaurantButton"
+  type="button"
+  class="nearby-button"
+>
+🍽️ Restaurants
+</button>
+
+<button
+  id="hospitalButton"
+  type="button"
+  class="nearby-button"
+>
+🏥 Hospitals
+</button>
+
+<button
+  id="parkingButton"
+  type="button"
+  class="nearby-button"
+>
+🅿️ Parking
+</button>
+
+<button
+  id="shopButton"
+  type="button"
+  class="nearby-button"
+>
+🛒 Shops
+</button>
+
+</div>
+
+<div id="places">
+
+<p class="empty">
+Use My Location or calculate a route first.
+</p>
+
+</div>
+
+</section>
+
+
+<!-- FUEL INFORMATION -->
+
+<section class="card">
+
+<h2>🇰🇪 Fuel Price Information</h2>
+
+<div class="fuel-grid">
+
+<div class="fuel-result">
+<div>Petrol</div>
+
+<div id="petrolDisplay" class="big-value">
+KSh 197/L
+</div>
+</div>
+
+<div class="fuel-result">
+<div>Diesel</div>
+
+<div id="dieselDisplay" class="big-value">
+KSh 185/L
+</div>
+</div>
+
+<div class="fuel-result">
+<div>Kerosene</div>
+
+<div id="keroseneDisplay" class="big-value">
+KSh 170/L
+</div>
+</div>
+
+</div>
+
+<div class="warning">
+These displayed prices are example/editable values and
+should not be treated as official live Kenyan prices.
+</div>
+
+</section>
+
+
+<!-- ABOUT -->
+
+<section class="card">
+
+<h2>ℹ️ About TravelSmart</h2>
+
+<p style="font-size:13px;line-height:1.6;color:#71817c;">
+
+TravelSmart helps you plan journeys, find routes,
+estimate travel time and fuel costs, calculate the
+average speed needed to arrive within a selected time,
+and find useful places near your location.
+
+</p>
+
+</section>
+
+</main>
+
+<footer>
+TravelSmart © 2026
+</footer>
+
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+
+"use strict";
+
+/* =====================================================
+   VARIABLES
+===================================================== */
+
+let map = null;
+let selectedMode = "driving";
+
+let userLocation = null;
+let startLocation = null;
+let endLocation = null;
+
+let routeLine = null;
+let startMarker = null;
+let endMarker = null;
+
+let nearbyMarkers = [];
+
+let distanceKm = 0;
+let travelMinutes = 0;
+let routeSpeed = 0;
+
+
+/* =====================================================
+   ELEMENTS
+===================================================== */
+
+const originInput =
+  document.getElementById("origin");
+
+const destinationInput =
+  document.getElementById("destination");
+
+const statusBox =
+  document.getElementById("status");
+
+const mapStatus =
+  document.getElementById("mapStatus");
+
+const distanceBox =
+  document.getElementById("distance");
+
+const travelTimeBox =
+  document.getElementById("travelTime");
+
+const averageSpeedBox =
+  document.getElementById("averageSpeed");
+
+const estimatedCostBox =
+  document.getElementById("estimatedCost");
+
+const fuelLitresBox =
+  document.getElementById("fuelLitres");
+
+const fuelCostBox =
+  document.getElementById("fuelCost");
+
+const requiredSpeedBox =
+  document.getElementById("requiredSpeed");
+
+const placesBox =
+  document.getElementById("places");
+
+
+/* =====================================================
+   STATUS
+===================================================== */
+
+function setStatus(message, type) {
+
+  statusBox.textContent = message;
+
+  statusBox.className = "status";
+
+  if (type) {
+    statusBox.classList.add(type);
+  }
+}
+
+
+/* =====================================================
+   MAP
+===================================================== */
+
+function initializeMap() {
+
+  if (typeof L === "undefined") {
+
+    mapStatus.textContent =
+      "Map library failed to load. Check your internet connection.";
+
+    setStatus(
+      "Map library failed to load.",
+      "error"
+    );
+
+    return;
+  }
+
+  try {
+
+    map = L.map("map").setView(
+      [-1.286389, 36.817223],
+      7
+    );
+
+    L.tileLayer(
+      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {
+        maxZoom: 19,
+        attribution:
+          "&copy; OpenStreetMap contributors"
+      }
+    ).addTo(map);
+
+    mapStatus.textContent =
+      "Map ready. Enter places and tap Find Route.";
+
+    setTimeout(function () {
+      map.invalidateSize();
+    }, 500);
+
+  } catch (error) {
+
+    console.error(error);
+
+    mapStatus.textContent =
+      "Unable to initialize map.";
+
+    setStatus(
+      "Map initialization failed.",
+      "error"
+    );
+  }
+}
+
+
+/* =====================================================
+   MODE BUTTONS
+===================================================== */
+
+function selectMode(mode) {
+
+  selectedMode = mode;
+
+  document
+    .querySelectorAll(".mode-button")
+    .forEach(function(button) {
+      button.classList.remove("active");
+    });
+
+  if (mode === "driving") {
+
+    document
+      .getElementById("drivingButton")
+      .classList.add("active");
+
+    setStatus(
+      "🚗 Driving mode selected.",
+      "success"
+    );
+  }
+
+  if (mode === "cycling") {
+
+    document
+      .getElementById("cyclingButton")
+      .classList.add("active");
+
+    setStatus(
+      "🚲 Cycling mode selected.",
+      "success"
+    );
+  }
+
+  if (mode === "walking") {
+
+    document
+      .getElementById("walkingButton")
+      .classList.add("active");
+
+    setStatus(
+      "🚶 Walking mode selected.",
+      "success"
+    );
+  }
+}
+
+
+/* =====================================================
+   MY LOCATION
+===================================================== */
+
+function getMyLocation() {
+
+  if (!navigator.geolocation) {
+
+    setStatus(
+      "Your browser does not support location services.",
+      "error"
+    );
+
+    return;
+  }
+
+  setStatus(
+    "📍 Finding your current location..."
+  );
+
+  navigator.geolocation.getCurrentPosition(
+
+    function(position) {
+
+      userLocation = {
+        lat: position.coords.latitude,
+        lon: position.coords.longitude,
+        name: "My Location"
+      };
+
+      startLocation = userLocation;
+
+      originInput.value = "My Location";
+
+      if (startMarker) {
+        map.removeLayer(startMarker);
+      }
+
+      startMarker = L.marker([
+        userLocation.lat,
+        userLocation.lon
+      ])
+      .addTo(map)
+      .bindPopup("📍 Your current location");
+
+      startMarker.openPopup();
+
+      map.setView([
+        userLocation.lat,
+        userLocation.lon
+      ], 15);
+
+      mapStatus.textContent =
+        "Your location is ready.";
+
+      setStatus(
+        "📍 Your current location has been found.",
+        "success"
+      );
+
+      loadNearbyPlaces("fuel");
+
+    },
+
+    function(error) {
+
+      let message =
+        "Unable to get your location.";
+
+      if (error.code === 1) {
+        message =
+          "Location permission was denied. Allow location access in Chrome.";
+      }
+
+      if (error.code === 2) {
+        message =
+          "Your location is currently unavailable.";
+      }
+
+      if (error.code === 3) {
+        message =
+          "Location request timed out. Try again.";
+      }
+
+      setStatus(
+        message,
+        "error"
+      );
+    },
+
+    {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 60000
+    }
+  );
+}
+
+
+/* =====================================================
+   GEOCODING
+===================================================== */
+
+async function geocodePlace(place) {
+
+  const url =
+    "https://nominatim.openstreetmap.org/search" +
+    "?format=jsonv2" +
+    "&limit=1" +
+    "&q=" +
+    encodeURIComponent(place);
+
+  const response =
+    await fetch(url);
+
+  if (!response.ok) {
+    throw new Error(
+      "Place search service is unavailable."
+    );
+  }
+
+  const results =
+    await response.json();
+
+  if (
+    !results ||
+    results.length === 0
+  ) {
+    throw new Error(
+      "Could not find: " + place
+    );
+  }
+
+  return {
+
+    lat:
+      Number(results[0].lat),
+
+    lon:
+      Number(results[0].lon),
+
+    name:
+      results[0].display_name
+  };
+}
+
+
+/* =====================================================
+   FIND ROUTE
+===================================================== */
+
+async function findRoute() {
+
+  if (!map) {
+
+    setStatus(
+      "Map is not ready. Refresh the page.",
+      "error"
+    );
+
+    return;
+  }
+
+  const originText =
+    originInput.value.trim();
+
+  const destinationText =
+    destinationInput.value.trim();
+
+  if (!originText) {
+
+    setStatus(
+      "Please enter a starting point or tap My Location.",
+      "error"
+    );
+
+    originInput.focus();
+
+    return;
+  }
+
+  if (!destinationText) {
+
+    setStatus(
+      "Please enter a destination.",
+      "error"
+    );
+
+    destinationInput.focus();
+
+    return;
+  }
+
+  try {
+
+    setStatus(
+      "🔎 Finding starting point..."
+    );
+
+    if (
+      originText.toLowerCase() !== "my location"
+    ) {
+
+      startLocation =
+        await geocodePlace(originText);
+    }
+
+    else if (!startLocation) {
+
+      startLocation =
+        await geocodePlace(originText);
+    }
+
+    setStatus(
+      "🔎 Finding destination..."
+    );
+
+    endLocation =
+      await geocodePlace(destinationText);
+
+    setStatus(
+      "🗺️ Calculating route..."
+    );
+
+    await calculateRoute();
+
+  } catch(error) {
+
+    console.error(error);
+
+    setStatus(
+      error.message ||
+      "Unable to calculate route.",
+      "error"
+    );
+  }
+}
+
+
+/* =====================================================
+   ROUTING
+===================================================== */
+
+async function calculateRoute() {
+
+  const profile =
+    selectedMode === "cycling"
+      ? "cycling"
+      : selectedMode === "walking"
+        ? "walking"
+        : "driving";
+
+  const coordinates =
+    startLocation.lon +
+    "," +
+    startLocation.lat +
+    ";" +
+    endLocation.lon +
+    "," +
+    endLocation.lat;
+
+  const url =
+    "https://router.project-osrm.org/route/v1/" +
+    profile +
+    "/" +
+    coordinates +
+    "?overview=full&geometries=geojson";
+
+  const response =
+    await fetch(url);
+
+  if (!response.ok) {
+
+    throw new Error(
+      "Routing service is unavailable."
+    );
+  }
+
+  const data =
+    await response.json();
+
+  if (
+    data.code !== "Ok" ||
+    !data.routes ||
+    data.routes.length === 0
+  ) {
+
+    throw new Error(
+      "No route could be found between these locations."
+    );
+  }
+
+  const route =
+    data.routes[0];
+
+  distanceKm =
+    route.distance / 1000;
+
+  travelMinutes =
+    Math.max(
+      1,
+      Math.round(route.duration / 60)
+    );
+
+  const hours =
+    route.duration / 3600;
+
+  routeSpeed =
+    hours > 0
+      ? distanceKm / hours
+      : 0;
+
+  drawRoute(route.geometry);
+
+  showResults(
+    distanceKm,
+    travelMinutes,
+    routeSpeed
+  );
+
+  calculateFuel();
+
+  mapStatus.textContent =
+    "Route displayed successfully.";
+
+  setStatus(
+    "✅ " +
+    profile.charAt(0).toUpperCase
